@@ -29,8 +29,8 @@ svg{display:block;pointer-events:none}
 #vessel{width:calc(var(--size)*2.18);aspect-ratio:1;left:50%;top:51%;transform:translate(-50%,-50%);z-index:-2;filter:drop-shadow(5px 18px 22px #211525)}
 .liquid{inset:14.1%;border-radius:50%;background:radial-gradient(ellipse at 20% 18%,#c3e2ff,transparent 35%),radial-gradient(ellipse at 20% 77%,#f4c8e9,transparent 32%),radial-gradient(ellipse at 80% 74%,#ffe089,transparent 34%),conic-gradient(from 10deg,#a692ea,#f5acc1,#ffd579,#ffc888,#b597ed,#8aabed,#a692ea);box-shadow:inset 0 0 25px 12px #44345999,inset 0 0 55px 42px #fff7d761}
 .pot{inset:0;width:100%;height:100%}
-header,main,.row,nav,.tools,.parts,.buttons,#record,#stats>div,#legend span,.inventory h2,h1,.score b,.item small{display:flex;align-items:center}
-header,main,.row,.parts,#record,#stats>div,.inventory h2{justify-content:space-between}
+header,main,.row,nav,.tools,.parts,.buttons,#record,.sources>div,#legend span,.inventory h2,h1,.score b,.item small{display:flex;align-items:center}
+header,main,.row,.parts,#record,.sources>div,.inventory h2{justify-content:space-between}
 header,main{padding:0 4vw}
 header{position:relative;height:76px;background:linear-gradient(#241f30c7,transparent);text-shadow:0 2px 5px #20162d}
 h1,h2{font-size:clamp(19px,1.6vw,26px);font-weight:600;letter-spacing:.09em}
@@ -57,8 +57,8 @@ main{margin:auto 0;position:relative}
 .bar{height:11px;border-radius:10px;background:#221f31;border:2px solid #272432;box-shadow:0 0 0 1px #fff4c861;overflow:hidden;margin:9px 0}
 .bar i{display:block;height:100%;background:linear-gradient(0deg,var(--color),var(--light));transition:width .17s}
 .parts{font-size:14px;color:#f5ead9}
-#stats{border-top:1px solid #fff5da44;padding-top:17px;font-size:17px;line-height:2}
-#stats b{font: bold 23px Georgia;color:#ffe09d}
+#stats{border-top:1px solid #fff5da44;padding-top:17px;font-size:17px;line-height:1.5}
+.sources b{font: bold 23px Georgia;color:#ffe09d}
 #record{border:1px solid #f4d0877d;padding:9px 14px;border-radius:6px;background:#2c253a5c;color:#ffdf9b}
 #record b{display:flex;align-items:center}
 #record:disabled{opacity:.8}
@@ -128,7 +128,12 @@ dialog::backdrop{background:#211a2fac;backdrop-filter:blur(5px)}
 #close{position:absolute;right:14px;top:14px}
 dialog h2{margin-bottom:14px}
 #popup>.boardArt{margin:16px auto;width:min(76%,37svh);height:auto;filter:drop-shadow(0 3px 6px #88643966)}
-.summary strong{font-size:21px;color:#855024}.notice{color:#986828;margin:8px}
+.results{display:flex;justify-content:space-evenly;flex-wrap:wrap;gap:8px;font-size:15px}
+.results b{font: bold 21px Georgia}
+.sources{line-height:1.8;font-size:.95em;color:#f9e7c5}
+.summary{font-size:14px}
+@media(max-width:480px){dialog{padding:24px 15px}.results,.summary{font-size:12px}.results b{font-size:16px}dialog h2{font-size:18px}}
+.notice{color:#986828;margin:8px}
 .buttons{justify-content:center;gap:15px;margin-top:14px}
 .buttons button,.buttons .primary{width:46%;font-size:16px}
 .selection{display:grid;gap:12px}
@@ -166,7 +171,7 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
   .inventory h2 small{font-size:10px}
   .item{min-height:54px;padding:2px 6px;gap:4px}
   .item span,.score b,.score .row span,#stats,.item b{font-size:13px}
-  .row strong,#stats b{font-size:16px}.parts,.item small,#legend{font-size:10px}
+  .row strong,.sources b{font-size:16px}.parts,.item small,#legend{font-size:10px}
   #points{gap:10px}.score small{display:none}
   .mini{max-height:45px}
   #record{padding:5px;font-size:12px}
@@ -192,7 +197,7 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
     <section class="goal">
       <h2>炼制目标</h2><div id="points"></div>
       <div id="stats"></div>
-      <button id="record">最佳成绩</button>
+      <button id="record">炼制记录</button>
       <div id="legend"></div>
     </section>
     <section class="center">
@@ -219,14 +224,14 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
 <dialog id="modal"><button id="close" aria-label="关闭" data-icon="close"></button><div id="popup"></div></dialog>
 <script>
 // 三关试配。坐标从左上角 (0,0) 起，向右、向下递增。
-// 拼块 * 强化块，o 普通块。棋盘 . 普通格，+ 强化奖励格，# 障碍，- 缺口，字母为连结格。
+// 拼块 * 强化块，o 普通块。棋盘 . 普通格，+ 强化奖励格，# 障碍，- 缺口，F 无属性连结格。
 const Recipe = {
-  points:{link:3,bonus:2},
+  points:{link:3,bonus:4},
   attrs:{
     G:{name:'草',color:'#8bb239',light:'#dafa83',dark:'#557321'},
     B:{name:'水',color:'#439ccb',light:'#91e4ff',dark:'#29629b'}
   },
-  // 名称、元素、形状、基础元素值、插画类型。相同材料跨关保持一致。
+  // 名称、属性、形状、属性值、插画类型。相同材料跨关保持一致。
   materials:{
     seed:['萤光芽','G',['*'],1,'seed'],
     sweet:['甜甜花','G',['*o'],2,'gold'],
@@ -240,19 +245,18 @@ const Recipe = {
     wave:['涟漪花','B',['o  ','o  ','oo*'],5,'iris']
   },
   levels:[
-    {name:'初绽的花蕾',target:{G:21},
+    {name:'初绽的花蕾',target:{G:12},energy:6,
      pieces:{sweet:1,berry:1,mint:1,bell:2},
      map:['....','....','....','....']},
-    {name:'露染芳枝',target:{G:13,B:17},
+    {name:'露染芳枝',target:{G:8,B:10},energy:15,
      pieces:{sweet:2,berry:2,dew:1,lily:1,wave:1},
      map:['.....','.+.#.','...+.','.....','....#']},
-    {name:'双生之泉',target:{G:21,B:22},
+    {name:'双生之泉',target:{G:14,B:14},energy:21,
      pieces:{seed:1,sweet:2,peony:2,flax:1,dew:2,wave:1},
-     map:['--..G--','-...B+-','......-','.+.....','-......','-#...#-','--+..--']}
+     map:['--..F--','-...F+-','......-','.+.....','-......','-#...#-','--+..--']}
   ]
 }
 if(typeof module!=='undefined')module.exports=Recipe
-
 
 </script>
 <script>
@@ -270,45 +274,45 @@ function createAlchemy(config) {
     return {cells,w:1+Math.max(...cells.map(c=>c.x)),h:1+Math.max(...cells.map(c=>c.y))}
   }
   function evaluate(level,layout) {
-    const scores={}, board={}, stars={}, edges={}, count={}
-    for(const a in config.attrs) scores[a]={base:0,link:0,bonus:0,total:0}
+    const values={}, board={}, stars={}, edges={}, count={}
+    let bonuses=0
+    for(const a in config.attrs) values[a]=0
     level.map.forEach((row,y)=>[...row].forEach((c,x)=>{
-      if(config.attrs[c]) stars[[x,y]]={x,y,a:c,fixed:true}
+      if(c==='F') stars[[x,y]]={x,y,fixed:true}
     }))
     for(const [id,p] of Object.entries(layout)){
       const {key,x,y,turn}=p
       count[key]=(count[key]||0)+1
       if(count[key]>(level.pieces[key]||0)) return {error:'该素材已用完'}
-      const a=materials[key][1], s=scores[a]
-      s.base+=materials[key][3]
+      const a=materials[key][1]
+      values[a]+=materials[key][3]
       for(const cell of shape(key,turn).cells){
         const X=x+cell.x,Y=y+cell.y,k=[X,Y], tile=level.map[Y]?.[X]
         if(!tile||tile==='-') return {error:'超出棋盘范围'}
         if(tile==='#') return {error:'不能覆盖障碍格'}
-        if(config.attrs[tile]) return {error:'不能覆盖固定连结格'}
+        if(tile==='F') return {error:'不能覆盖固定连结格'}
         if(board[k]) return {error:'拼块不能重叠'}
         board[k]={x:X,y:Y,a,id,star:cell.star}
         if(cell.star){
           stars[k]=board[k]
-          if(tile==='+') s.bonus+=points.bonus
+          if(tile==='+') bonuses++
         }
       }
     }
     for(const cell of Object.values(stars)){
-      const {x,y,a}=cell
+      const {x,y}=cell
       for(const [dx,dy] of [[1,0],[0,1]]){
         const other=stars[[x+dx,y+dy]]
-        if(other?.a!==a || (cell.fixed && other.fixed)) continue
-        scores[a].link+=points.link
-        edges[[a,x,y,dx,dy]]={x,y,dx,dy,a}
+        if(!other || (cell.fixed && other.fixed)) continue
+        edges[[x,y,dx,dy]]={x,y,dx,dy}
       }
     }
-    for(const s of Object.values(scores)) s.total=s.base+s.link+s.bonus
-    const ready=Object.entries(level.target).every(([a,t])=>scores[a].total>=t)
-    const score=Object.values(scores).reduce((sum,s)=>sum+s.total,0)
     const links=Object.keys(edges).length
+    const linkEnergy=links*points.link,bonusEnergy=bonuses*points.bonus
+    const energy=linkEnergy+bonusEnergy
+    const ready=energy>=level.energy && Object.entries(level.target).every(([a,t])=>values[a]>=t)
     const capacity=level.map.join('').replace(/[^.+]/g,'').length
-    return {board,stars,edges,scores,count,ready,links,score,capacity,filled:Object.keys(board).length}
+    return {board,stars,edges,values,count,ready,links,bonuses,energy,linkEnergy,bonusEnergy,capacity,filled:Object.keys(board).length}
   }
   function session(level) {
     let layout={}, history=[], result=evaluate(level,layout),serial=0
@@ -319,8 +323,8 @@ function createAlchemy(config) {
       const candidate=evaluate(level,next)
       if(candidate.error) return candidate
       const diff=(a,b)=>Object.keys(a).filter(k=>!b[k])
-      const delta={}
-      for(const a in candidate.scores) delta[a]=candidate.scores[a].total-result.scores[a].total
+      const delta={energy:candidate.energy-result.energy}
+      for(const a in candidate.values) delta[a]=candidate.values[a]-result.values[a]
       return {...candidate,next,id,delta,added:diff(candidate.edges,result.edges),lost:diff(result.edges,candidate.edges)}
     }
     function commit(next){
@@ -344,14 +348,12 @@ function createAlchemy(config) {
       undo(){if(!history.length) return false;layout=history.pop();result=evaluate(level,layout);return true}
     }
   }
-  // 只读取已确认布局。同分优先连结更多的摆法，仍相同则保留旧记录。
-  function brew(level,game,previous){
+  // 仅结算已经放下的拼块。每次炼制单独保存，不比较总分。
+  function brew(level,game){
     const result=evaluate(level,game.layout)
     if(!result.ready)return null
-    const improved=!previous||result.score>previous.score||
-      (result.score===previous.score&&result.links>previous.links)
-    const record={score:result.score,links:result.links,layout:game.layout}
-    return {result,improved,best:improved?record:previous}
+    const {values,energy,links}=result
+    return {result,record:{completed:true,values,energy,links,layout:game.layout}}
   }
   return {shape,evaluate,session,brew}
 }
@@ -408,7 +410,7 @@ const Art=(()=>{
     '<g id="badge"><circle r="23" fill="#54372a" stroke="#ffe894" stroke-width="4"/><path d="M0-21L6-7L21 0L6 7L0 21L-6 7L-21 0L-6-7Z" fill="#ffca43" stroke="#ffefac" stroke-width="2"/><path d="M0-12L5 0L0 12L-5 0Z" fill="#fff"/></g>'+
     '<g id="bonus"><path d="M0-38L38 0L0 38L-38 0Z" fill="#ffd772" stroke="#ac692c" stroke-width="3"/><circle r="27" fill="#bc752e"/>'+use('lava')+'</g>'+
     '<g id="block"><rect x="-46" y="-46" width="92" height="92" rx="9" fill="#847671"/><path d="M-38-32L-27-40H30L40-28V25L28 38H-32L-40 29Z" fill="#ada093" stroke="#d2c4ae" stroke-width="3"/><circle r="24" stroke="#756960" stroke-width="7"/><path d="M-17 17L17-17" stroke="#756960" stroke-width="7"/></g>'+
-    Object.entries(Recipe.attrs).map(([a,v])=>`<g id="fixed${a}"><rect x="-47" y="-47" width="94" height="94" rx="8" fill="${v.dark}"/><path d="M0-45L45 0L0 45L-45 0Z" fill="url(#liquid${a})" stroke="#ffe6a1" stroke-width="3"/>${repeat(4,i=>'<circle cy="-36" r="5" fill="#fff8df" transform="rotate('+90*i+')"/>')}${use('badge')}</g>`).join('')+'</defs>'
+    `<g id="fixed"><rect x="-47" y="-47" width="94" height="94" rx="8" fill="#473458"/><path d="M0-45L45 0L0 45L-45 0Z" fill="#8a619f" stroke="#ffe6a1" stroke-width="3"/>${repeat(4,i=>'<circle cy="-36" r="5" fill="#fff8df" transform="rotate('+90*i+')"/>')}${use('badge')}</g></defs>`
   function element(a){
     const form=a==='G'?'<path d="M20 75Q-2 23 85 12Q88 89 24 83L66 34Z" fill="currentColor"/><path d="M12 90L47 56" stroke="currentColor" stroke-width="8"/>':
       '<path d="M50 3Q85 44 84 61A34 34 0 1 1 16 61Q16 44 50 3" fill="currentColor"/><path d="M28 58Q26 78 46 81" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'
@@ -460,28 +462,29 @@ const Art=(()=>{
   return {defs,icon,svg,use,repeat,transform,pot,piece,element}
 })()
 
-
 </script>
 <script>
 const $=id=>document.getElementById(id)
 const {levels,attrs,points,materials}=Recipe
 const engine=createAlchemy(Recipe)
 const {svg,icon,repeat,use,transform,element}=Art
-const saveKey='puzzle-alchemy-board-v5'
-const best=[],games=[]
+const saveKey='puzzle-alchemy-board-v6'
+const records=levels.map(()=>[]),games=[]
 let index=0,level,game,held=null,drag=null,trial=null,persistent=true
 const num=i=>'一二三'[i]
 const signed=v=>v>0?'+'+v:String(v)
 const attrStyle=a=>'--color:'+attrs[a].color+';--light:'+attrs[a].light+';--dark:'+attrs[a].dark
 const keys=()=>Object.keys(level.target)
 const show=(id,visible)=>$(id).hidden=!visible
-// 旧版本记录和失效的布局不参与当前版本的成绩比较。
+// 只读本版记录，旧版元素总分和能量不可换算。
 try{
-  // 凹形金盏花只影响第三关，前两关可继续使用原记录。
-  const saved=JSON.parse(localStorage.getItem(saveKey))||
-    (JSON.parse(localStorage.getItem('puzzle-alchemy-board-v4'))||[]).slice(0,2)
+  const saved=JSON.parse(localStorage.getItem(saveKey))||[]
   levels.forEach((l,i)=>{
-    if(saved[i]?.layout)best[i]=engine.brew(l,saved[i])?.best
+    for(const row of saved[i]||[]){
+      if(!row?.completed||!row.layout)continue
+      const win=engine.brew(l,row)
+      if(win)records[i].push(win.record)
+    }
   })
 }catch{persistent=false}
 function decorate(){
@@ -510,10 +513,11 @@ function start(i){
   const legend=[['badge','强化块']]
   if(map.includes('+'))legend.push(['bonus','强化奖励格'])
   if(map.includes('#'))legend.push(['block','障碍格'])
-  if(keys().some(a=>map.includes(a))) legend.push(['fixedG','连结格'])
+  if(map.includes('F'))legend.push(['fixed','连结格'])
   $('legend').innerHTML=legend.map(([id,t])=>'<span>'+symbol(id)+t+'</span>').join('')
-  $('record').disabled=!best[i]
-  $('record').innerHTML='<span>最佳成绩</span><b>'+(best[i]?best[i].score+' 分 '+icon('right'):'暂无')+'</b>'
+  const rounds=records[i].length
+  $('record').disabled=!rounds
+  $('record').innerHTML='<span>炼制记录</span><b>'+(rounds?rounds+' 次 '+icon('right'):'暂无')+'</b>'
   refresh()
 }
 function symbol(id){
@@ -528,7 +532,7 @@ function inventory(){
     const mini=svg(Art.piece(k,turn,'',true),'-3 -3 '+(w*100+6)+' '+(h*100+6),'mini')
     const placed=!left?' placed':''
     const label=active&&held.id?'取回':left?'×'+left:'已放'
-    return '<button class="item '+(active?'selected':'')+placed+'" style="'+attrStyle(a)+'" data-key="'+k+'" title="'+name+' · '+engine.shape(k).cells.length+' 格 · '+(left?'拖放到棋盘':'点选可重新摆放')+'">'+mini+'<span>'+name+'<small>'+element(a)+'<i>'+attrs[a].name+'元素</i> +'+value+'</small></span><b>'+label+'</b></button>'
+    return '<button class="item '+(active?'selected':'')+placed+'" style="'+attrStyle(a)+'" data-key="'+k+'" title="'+name+' · '+engine.shape(k).cells.length+' 格 · '+(left?'拖放到棋盘':'点选可重新摆放')+'">'+mini+'<span>'+name+'<small>'+element(a)+'<i>'+attrs[a].name+'属性</i> +'+value+'</small></span><b>'+label+'</b></button>'
   }).join('')
   const types=Object.keys(level.pieces).length
   $('items').insertAdjacentHTML('beforeend','<button id="returnZone" '+(held?.id?'':'disabled')+'>'+icon('box')+'<span>'+(held?.id?'点击取回拼块':'拖到此处取回')+'</span></button>')
@@ -547,17 +551,17 @@ function boardImage(layout,res,candidate=null){
       if(res.board[[x,y]])badges+=res.board[[x,y]].star?
         `<rect x="${X+9}" y="${Y+20}" width="38" height="27" rx="9" fill="#9e5622"/><text x="${X+28}" y="${Y+41}" text-anchor="middle" font-size="24" font-weight="bold" fill="#fff2a6">+${points.bonus}</text>`:transform('bonus',X+31,Y+31,0,.41)
     }
-    if(t==='#'||attrs[t])tiles+=transform(t==='#'?'block':'fixed'+t,X,Y)
+    if(t==='#'||t==='F')tiles+=transform(t==='#'?'block':'fixed',X,Y)
   }))
   for(const [id,p] of Object.entries(layout)){
     const cls=ok&&id===candidate.id?'moving':candidate?.error&&held.id===id?'faded':''
     pieces+='<g transform="translate('+p.x*100+' '+p.y*100+')">'+Art.piece(p.key,p.turn,cls)+'</g>'
   }
-  function connect({x,y,a,dx,dy},kind){
+  function connect({x,y,dx,dy},kind){
     const X=x*100+50,Y=y*100+50
     const d='M'+(X+23*dx)+' '+(Y+23*dy)+'l'+54*dx+' '+54*dy
     lines+=kind==='lost'?`<path d="${d}" stroke="#bc3f3b" stroke-width="8" stroke-dasharray="9 6"/>`:
-      `<g class="${kind}"><path d="${d}" stroke="${attrs[a].dark}" stroke-width="16"/><path d="${d}" stroke="${kind==='added'?'#fff276':'#fff8cb'}" stroke-width="8"/><path transform="translate(${X+50*dx} ${Y+50*dy})" d="M0-10L10 0L0 10L-10 0Z" fill="${attrs[a].color}" stroke="white" stroke-width="3"/></g>`
+      `<g class="${kind}"><path d="${d}" stroke="#95552e" stroke-width="16"/><path d="${d}" stroke="${kind==='added'?'#fff276':'#fff8cb'}" stroke-width="8"/><path transform="translate(${X+50*dx} ${Y+50*dy})" d="M0-10L10 0L0 10L-10 0Z" fill="#f1a633" stroke="white" stroke-width="3"/></g>`
   }
   for(const [k,e] of Object.entries(res.edges))connect(e,ok&&candidate.added.includes(k)?'added':'linked')
   if(ok)for(const k of candidate.lost)connect(game.result.edges[k],'lost')
@@ -576,13 +580,15 @@ function render(){
   if(ok)held.last={x:held.x,y:held.y,turn:held.turn}
   $('overlay').innerHTML=boardImage(ok?trial.next:game.layout,r,trial)
   $('board').classList.toggle('aiming',!!held)
-  $('points').innerHTML=keys().map(a=>{
-    const s=r.scores[a],t=level.target[a]
-    return `<div class="score" style="${attrStyle(a)}"><div class="row"><b>${element(a)}${attrs[a].name}元素</b><span>${ok?'<small>'+signed(trial.delta[a])+'</small>':''}<strong>${s.total}</strong> / ${t}${s.total>=t?' ✓':''}</span></div>
-      <div class="bar"><i style="width:${Math.min(s.total/t*100,100)}%"></i></div>
-      <div class="parts"><span>基础 ${s.base}</span><span>连结 ${s.link}</span><span>强化 ${s.bonus}</span></div></div>`
-  }).join('')
-  $('stats').innerHTML='<div>连结数 <b>'+r.links+'</b></div><div>'+(ok?'预览':'当前')+'得分 <b>'+r.score+'</b></div>'
+  function meter(label,style,value,goal,change){
+    const delta=ok&&change?'<small>'+signed(change)+'</small>':''
+    return `<div class="score" style="${style}"><div class="row"><b>${label}</b><span>${delta}<strong>${value}</strong> / ${goal}${value>=goal?' ✓':''}</span></div>
+      <div class="bar"><i style="width:${Math.min(value/goal*100,100)}%"></i></div></div>`
+  }
+  $('points').innerHTML=keys().map(a=>meter(element(a)+attrs[a].name+'属性',attrStyle(a),r.values[a],level.target[a],trial?.delta?.[a])).join('')
+  const line=(name,n,unit)=>'<div><span>'+name+' '+n+' × '+unit+'</span><b>+'+(n*unit)+'</b></div>'
+  $('stats').innerHTML=meter(icon('flask')+'能量','--color:#dc862d;--light:#ffe58d',r.energy,level.energy,trial?.delta?.energy)+
+    '<section class="sources">'+line('连结',r.links,points.link)+(level.map.some(row=>row.includes('+'))?line('强化',r.bonuses,points.bonus):'')+'</section>'
   $('progress').innerHTML='<div class="row"><span>棋盘填充率</span><strong>'+Math.round(100*r.filled/r.capacity)+'%</strong></div><div class="bar"><i style="width:'+100*r.filled/r.capacity+'%"></i></div>'
   show('undo',!held);show('clear',!held)
   show('cancel',held);show('put',held);show('remove',held?.id)
@@ -591,10 +597,10 @@ function render(){
   $('undo').disabled=!game.canUndo
   $('clear').disabled=!Object.keys(game.layout).length
   $('brew').disabled=!!held||!game.result.ready
-  let msg=game.result.ready?'元素已达标，可开始炼制或继续调整':r.filled===r.capacity?'棋盘已满，调整强化块位置以获得更多连结':'拖放材料，让相同元素的强化块上下左右相邻，形成连结'
+  let msg=game.result.ready?'属性和能量均已达标，可开始炼制或继续调整':r.filled===r.capacity?'能量不足，调整强化块位置，增加连结或触发强化奖励':'拖放材料积累属性，强化块上下左右相邻即可连结并获得能量'
   if(held)msg=!trial?'移入棋盘预览　·　R 旋转　·　右键取消':
     trial.error?'<b class="warn">'+trial.error+'</b>　请移动或旋转拼块':
-    '新增 '+trial.added.length+' 条连结　断开 '+trial.lost.length+' 条　'+keys().map(a=>attrs[a].name+' '+signed(trial.delta[a])).join('　')+'　'+(trial.ready?'<b>放下后达标</b>':'放下后未达标')
+    '新增 '+trial.added.length+' 条连结　断开 '+trial.lost.length+' 条　'+keys().map(a=>attrs[a].name+' '+signed(trial.delta[a])).join('　')+'　能量 '+signed(trial.delta.energy)+'　'+(trial.ready?'<b>放下后达标</b>':'放下后未达标')
   if(held?.id&&ok)msg+='　·　拖回材料栏可取回'
   $('status').innerHTML=msg
 }
@@ -734,25 +740,34 @@ function popup(title,content){
 }
 
 function choose(){
-  popup('选择关卡','<div class="selection">'+levels.map((l,i)=>'<button data-i="'+i+'" class="'+(i===index?'current':'')+'"><small>第'+num(i)+'关</small>'+l.name+'<span>'+(best[i]?'已完成 · '+best[i].score+' 分':'未完成')+'</span></button>').join('')+'</div>')
+  popup('选择关卡','<div class="selection">'+levels.map((l,i)=>'<button data-i="'+i+'" class="'+(i===index?'current':'')+'"><small>第'+num(i)+'关</small>'+l.name+'<span>'+(records[i].length?'已完成 · '+records[i].length+' 次':'未完成')+'</span></button>').join('')+'</div>')
   $('popup').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>start(+b.dataset.i))
 }
 function summary(layout,r){
-  return '<div class="summary"><strong>'+r.score+' 分</strong>　'+r.links+' 条连结　填充 '+r.filled+' / '+r.capacity+'</div>'+
-    boardImage(layout,r)+'<p>'+keys().map(a=>attrs[a].name+'元素 '+r.scores[a].total+' / '+level.target[a]).join('　')+'</p>'
+  const goals=keys().map(a=>'<span style="color:'+attrs[a].dark+'">'+attrs[a].name+'属性 <b>'+r.values[a]+'</b> / '+level.target[a]+'</span>')
+  goals.push('<span style="color:#93501f">能量 <b>'+r.energy+'</b> / '+level.energy+'</span>')
+  return '<div class="results">'+goals.join('')+'</div>'+boardImage(layout,r)+
+    '<div class="summary">连结 '+r.links+' 条　强化奖励 '+r.bonuses+' 格　填充 '+r.filled+' / '+r.capacity+'</div>'
 }
-$('record').onclick=()=>{
-  const record=best[index]
-  if(record)popup('本关最佳成绩',summary(record.layout,engine.evaluate(level,record.layout)))
+function review(i){
+  const list=records[index],record=list[i]
+  if(!record)return
+  popup(level.name+' · 炼制记录',summary(record.layout,engine.evaluate(level,record.layout))+
+    '<p class="notice">第 '+(i+1)+' 次 / 共 '+list.length+' 次</p><div class="buttons"><button id="older">上一次</button><button id="newer">下一次</button></div>')
+  $('older').disabled=i===0
+  $('newer').disabled=i===list.length-1
+  $('older').onclick=()=>review(i-1)
+  $('newer').onclick=()=>review(i+1)
 }
+$('record').onclick=()=>review(records[index].length-1)
 $('brew').onclick=()=>{
   if(held)return
-  const win=engine.brew(level,game,best[index])
+  const win=engine.brew(level,game)
   if(!win)return
-  best[index]=win.best
-  try{localStorage.setItem(saveKey,JSON.stringify(best))}catch{persistent=false}
+  records[index].push(win.record)
+  try{localStorage.setItem(saveKey,JSON.stringify(records))}catch{persistent=false}
   const next=levels[index+1]
-  const body=summary(game.layout,win.result)+'<p class="notice">'+(win.improved?'刷新最佳成绩':'最佳成绩 '+win.best.score+' 分')+(persistent?'':' · 仅本次打开有效')+'</p>'
+  const body=summary(game.layout,win.result)+'<p class="notice">第 '+records[index].length+' 次炼制'+(persistent?' · 已保存本局布局':' · 记录仅本次打开有效')+'</p>'
   games[index]=null
   start(index)
   popup('炼制成功',body+'<div class="buttons"><button id="again">再试一次</button><button class="primary" id="advance">'+(next?'下一关':'选择关卡')+'</button></div>')
@@ -768,18 +783,17 @@ $('rules').onclick=()=>popup('玩法说明',`<article>
 拖入材料，或选中后点击棋盘放下。拼块外框的左上角对准落点。触屏点一次预览，再点一次确认。
 <p>盘上的拼块可直接拖到新位置。也可点选盘上拼块或右侧「已放」材料后重放。拖回材料栏或点击「取回」即可收回。</p>
 <p>R 或滚轮旋转 90°，Esc 或右键取消，Ctrl + Z 撤销。</p>
-<h3>提升元素值</h3>
-每份拼块提供材料栏标注的基础元素值。
-<p>${symbol('badge')} 相同元素的强化块上下左右相邻，每条连结加 ${points.link} 点。预览时红色虚线表示断开。</p>
-<p>${symbol('bonus')} 强化块覆盖强化奖励格时额外加 ${points.bonus} 点。</p>
+<h3>积累属性和能量</h3>
+每放一块材料，对应属性增加卡片上标注的数值。连结和强化奖励只增加能量。
+<p>${symbol('badge')} 任意属性的强化块上下左右相邻即可连结，每条获得 ${points.link} 点能量。斜角不连结，红色虚线表示即将断开。</p>
+<p>${symbol('bonus')} 强化块盖住强化奖励格，获得 ${points.bonus} 点能量。普通块覆盖无奖励。</p>
 <p>${symbol('block')} 障碍格不可覆盖。</p>
-<p>${symbol('fixedB')} 连结格只和相同元素的强化块连结，不可覆盖。</p>
+<p>${symbol('fixed')} 连结格没有属性，不可覆盖。它能与相邻强化块连结，两个连结格之间不产生能量。</p>
 <h3>完成炼制</h3>
-各项目标都达标后即可手动炼制。每关都能刚好填满，也可提前炼制。得分为各元素值之和，同分保留连结更多的布局。点击左侧「最佳成绩」可回看该盘。
+各项属性和能量都达标后，点击「开始炼制」。无需填满棋盘，也可继续调整。点击「炼制记录」可逐次回看本关布局。
 </article>`)
 decorate()
 start(0)
-
 
 </script>
 </body>
