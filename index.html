@@ -296,7 +296,7 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
 // 六关试配。坐标从左上角 (0,0) 起，向右、向下递增。
 // 拼块 * 强化块，o 普通块。棋盘 . 普通格，+ 强化奖励格，# 障碍，- 缺口，F 无属性连结格。
 const Recipe = {
-  points:{link:3,bonus:4,fill:4},
+  points:{link:3,bonus:4},
   attrs:{
     A:{name:'属性 A',color:'#de775c',light:'#ffc5ac',dark:'#963f35',tile:'#ffe1cb'},
     B:{name:'属性 B',color:'#a08cdb',light:'#e1d0ff',dark:'#5a458e',tile:'#eee5ff'}
@@ -317,7 +317,7 @@ const Recipe = {
     reed:['长穗兰','A',['*ooo'],4,'berry'],
     wave:['涟漪花','B',['o  ','o  ','oo*'],5,'iris']
   },
-  // energy 只用于提前炼制。满盘时属性达标即可炼制，重复材料数量限制属性偏差。
+  // 各项属性与能量均达到目标即可炼制。
   levels:[
     {name:'初绽的花蕾',target:{A:10},energy:6,
      pieces:{sweet:1,berry:1,mint:1,bell:2},
@@ -394,11 +394,9 @@ function createAlchemy(config) {
     const linkEnergy=links*points.link,bonusEnergy=bonuses*points.bonus
     const capacity=level.map.join('').replace(/[^.+]/g,'').length
     const filled=Object.keys(board).length
-    const full=filled===capacity
-    const fillEnergy=full ? points.fill : 0
-    const energy=linkEnergy+bonusEnergy+fillEnergy
-    const ready=(full||energy>=level.energy) && Object.entries(level.target).every(([a,t])=>values[a]>=t)
-    return {board,stars,edges,values,count,ready,links,bonuses,energy,linkEnergy,bonusEnergy,fillEnergy,capacity,filled}
+    const energy=linkEnergy+bonusEnergy
+    const ready=energy>=level.energy && Object.entries(level.target).every(([a,t])=>values[a]>=t)
+    return {board,stars,edges,values,count,ready,links,bonuses,energy,linkEnergy,bonusEnergy,capacity,filled}
   }
   function session(level) {
     let layout={}, history=[], result=evaluate(level,layout),serial=0
@@ -685,16 +683,15 @@ function render(){
   $('board').classList.toggle('aiming',!!held)
   function meter(label,style,value,goal,change){
     const delta=ok&&change?'<small>'+signed(change)+'</small>':''
-    const suffix=goal==null?' · 满盘 ✓':' / '+goal+(value>=goal?' ✓':'')
-    const progress=goal==null?100:Math.min(value/goal*100,100)
+    const suffix=' / '+goal+(value>=goal?' ✓':'')
+    const progress=Math.min(value/goal*100,100)
     return `<div class="score" style="${style}"><div class="row"><b>${label}</b><span>${delta}<strong>${value}</strong>${suffix}</span></div>
       <div class="bar"><i style="width:${progress}%"></i></div></div>`
   }
   $('points').innerHTML=keys().map(a=>meter(attrs[a].name,attrStyle(a),r.values[a],level.target[a],trial?.delta?.[a])).join('')
   const line=(name,n,unit)=>'<div><span>'+name+' '+n+' × '+unit+'</span><b>+'+(n*unit)+'</b></div>'
-  $('stats').innerHTML=meter(icon('flask')+'能量','--color:#dc862d;--light:#ffe58d',r.energy,r.filled===r.capacity?null:level.energy,trial?.delta?.energy)+
-    '<section class="sources">'+line('连结',r.links,points.link)+(level.map.some(row=>row.includes('+'))?line('强化',r.bonuses,points.bonus):'')+
-    '<div><span>满盘奖励'+(r.fillEnergy?'':'（填满 +'+points.fill+'）')+'</span><b>+'+r.fillEnergy+'</b></div></section>'
+  $('stats').innerHTML=meter(icon('flask')+'能量','--color:#dc862d;--light:#ffe58d',r.energy,level.energy,trial?.delta?.energy)+
+    '<section class="sources">'+line('连结',r.links,points.link)+(level.map.some(row=>row.includes('+'))?line('强化',r.bonuses,points.bonus):'')+'</section>'
   $('progress').innerHTML='<div class="row"><span>棋盘填充率</span><strong>'+Math.round(100*r.filled/r.capacity)+'%</strong></div><div class="bar"><i style="width:'+100*r.filled/r.capacity+'%"></i></div>'
   show('undo',!held);show('clear',!held)
   show('cancel',held);show('put',held);show('remove',held?.id)
@@ -704,11 +701,11 @@ function render(){
   $('clear').disabled=!Object.keys(game.layout).length
   $('brew').disabled=!!held||!game.result.ready
   const missing=keys().filter(a=>r.values[a]<level.target[a]).map(a=>attrs[a].name)
-  let msg='填满棋盘即可炼制，属性和能量达标可提前炼制'
-  if(!missing.length&&r.energy<level.energy)msg='再获 '+(level.energy-r.energy)+' 点能量可提前炼制，或填满剩余 '+(r.capacity-r.filled)+' 格'
-  if(missing.length&&r.energy>=level.energy)msg='能量已达标，补足'+missing.join('、')+'即可提前炼制'
+  let msg='放置材料积累属性，让强化块相邻形成连结以获得能量'
+  if(!missing.length&&r.energy<level.energy)msg='还差 '+(level.energy-r.energy)+' 点能量，调整强化块位置以增加连结'+(level.map.some(row=>row.includes('+'))?'或触发强化奖励':'')
+  if(missing.length&&r.energy>=level.energy)msg='能量已达标，补足'+missing.join('、')+'即可炼制'
   if(r.filled===r.capacity&&missing.length)msg=missing.join('、')+' 不足，取回部分拼块并更换材料'
-  if(game.result.ready)msg=(game.result.fillEnergy?'满盘达标，额外获得 '+points.fill+' 点能量':'已达成提前炼制条件')+'，可开始炼制或继续调整'
+  if(game.result.ready)msg='属性和能量均已达标，可开始炼制或继续调整'
   if(held)msg=!trial?'移入棋盘预览　·　R 旋转　·　右键取消':
     trial.error?'<b class="warn">'+trial.error+'</b>　请移动或旋转拼块':
     '新增 '+trial.added.length+' 条连结　断开 '+trial.lost.length+' 条　'+keys().map(a=>attrs[a].name+' '+signed(trial.delta[a])).join('　')+'　能量 '+signed(trial.delta.energy)+'　'+(trial.ready?'<b>放下后达标</b>':'放下后未达标')
@@ -864,24 +861,21 @@ function choose(){
     const completed=records[i].length,progress=games[i]?.result.filled
     const state=progress?'进行中':completed?'已完成':'未完成'
     return '<button data-i="'+i+'" aria-current="'+(i===index)+'"><small>第'+num(i)+'关</small><b>'+l.name+'</b>'+
-      mapPreview(l)+'<span>'+(completed?'✓ ':'')+state+' · 提前炼制 '+l.energy+' 能量</span></button>'
+      mapPreview(l)+'<span>'+(completed?'✓ ':'')+state+' · 能量 '+l.energy+'</span></button>'
   })
   popup('选择关卡','<div class="selection">'+cards.join('')+'</div><p class="switchTip">切关保留已放置的拼块，刷新后清空未结算的布局。</p>')
   $('popup').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>start(+b.dataset.i))
 }
 function summary(layout,r){
   const goals=keys().map(a=>'<span style="color:'+attrs[a].dark+'">'+attrs[a].name+' <b>'+r.values[a]+'</b> / '+level.target[a]+'</span>')
-  goals.push('<span style="color:#93501f">能量 <b>'+r.energy+'</b></span>')
+  goals.push('<span style="color:#93501f">能量 <b>'+r.energy+'</b> / '+level.energy+'</span>')
   return '<div class="results">'+goals.join('')+'</div>'+boardImage(layout,r)+
-    '<div class="summary">连结 '+r.links+' 条　强化奖励 '+r.bonuses+' 格　填充 '+r.filled+' / '+r.capacity+(r.fillEnergy?'　满盘 +'+r.fillEnergy:'')+'</div>'
+    '<div class="summary">连结 '+r.links+' 条　强化奖励 '+r.bonuses+' 格　填充 '+r.filled+' / '+r.capacity+'</div>'
 }
 function review(i){
   const list=records[index],record=list[i]
   if(!record)return
   const r=reviewResult(level,record.layout)
-  // 历史能量按实际结算时的数值展示。
-  r.energy=record.energy
-  r.fillEnergy=r.energy-r.linkEnergy-r.bonusEnergy
   popup(level.name+' · 炼制记录',summary(record.layout,r)+
     '<p class="notice">第 '+(i+1)+' 次 / 共 '+list.length+' 次</p><div class="buttons"><button id="older">上一次</button><button id="newer">下一次</button></div>')
   $('older').disabled=i===0
@@ -918,13 +912,12 @@ $('rules').onclick=()=>popup('玩法说明',`<article>
 <p>R 或滚轮旋转 90°，Esc 或右键取消，Ctrl + Z 撤销。</p>
 <h3>积累属性和能量</h3>
 A、B 代表两种独立的属性。每放一块材料，对应属性增加卡片上标注的数值。连结和强化奖励只增加能量。
-<p>填满所有可放格即可炼制，不再要求能量达标。满盘额外获得 ${points.fill} 点能量，取回拼块后会重新计算。</p>
 <p>${symbol('badge')} 任意属性的强化块上下左右相邻即可连结，每条获得 ${points.link} 点能量。斜角不连结，红色虚线表示即将断开。</p>
 <p>${symbol('bonus')} 强化块盖住强化奖励格，获得 ${points.bonus} 点能量。普通块覆盖无奖励。</p>
 <p>${symbol('block')} 障碍格不可覆盖。</p>
 <p>${symbol('fixed')} 连结格没有属性，不可覆盖。它能与相邻强化块连结，两个连结格之间不产生能量。</p>
 <h3>完成炼制</h3>
-未填满时，各项属性和能量都达标即可提前炼制。也可继续调整以获得更高能量。点击「炼制记录」可逐次回看本关布局。
+各项属性和能量均达到目标后，点击「开始炼制」。填充率只表示棋盘占用情况。点击「炼制记录」可逐次回看本关布局。
 </article>`)
 decorate()
 start(0)
