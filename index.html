@@ -50,7 +50,7 @@ main{margin:auto 0;position:relative}
 .goal h2:before,.inventory h2:before{content:'✦';color:var(--gold);font-size:.86em;margin-right:10px}
 #points{display:grid;gap:20px}
 .score b{gap:7px;font-weight:600;color:var(--light);font-size:18px}
-.element{width:1.23em;height:1.23em}
+.attr-badge{width:1.34em;height:1.34em;flex:none}
 .row strong{font:bold 26px Georgia,serif;color:#fff}
 .score .row span{font-size:17px;font-weight:600}
 .score small{font-size:14px;color:var(--light);margin-right:7px}
@@ -228,30 +228,30 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
 const Recipe = {
   points:{link:3,bonus:4},
   attrs:{
-    G:{name:'草',color:'#8bb239',light:'#dafa83',dark:'#557321'},
-    B:{name:'水',color:'#439ccb',light:'#91e4ff',dark:'#29629b'}
+    A:{name:'属性 A',color:'#de775c',light:'#ffc5ac',dark:'#963f35',tile:'#ffe1cb'},
+    B:{name:'属性 B',color:'#a08cdb',light:'#e1d0ff',dark:'#5a458e',tile:'#eee5ff'}
   },
   // 名称、属性、形状、属性值、插画类型。相同材料跨关保持一致。
   materials:{
-    seed:['萤光芽','G',['*'],1,'seed'],
-    sweet:['甜甜花','G',['*o'],2,'gold'],
-    berry:['树莓','G',['o*','o '],3,'berry'],
-    mint:['薄荷','G',['o*o'],3,'mint'],
-    bell:['铃兰','G',['*o','oo'],4,'white'],
-    peony:['金盏花','G',['o o','*oo'],5,'gold'],
+    seed:['萤光芽','A',['*'],1,'seed'],
+    sweet:['甜甜花','A',['*o'],2,'gold'],
+    berry:['树莓','A',['o*','o '],3,'berry'],
+    mint:['薄荷','A',['o*o'],3,'mint'],
+    bell:['铃兰','A',['*o','oo'],4,'white'],
+    peony:['金盏花','A',['o o','*oo'],5,'gold'],
     dew:['露珠兰','B',['* ','o ','oo'],4,'blue'],
     flax:['星穗草','B',['*oo'],3,'purple'],
     lily:['月莲','B',['oo*',' o '],5,'lily'],
     wave:['涟漪花','B',['o  ','o  ','oo*'],5,'iris']
   },
   levels:[
-    {name:'初绽的花蕾',target:{G:12},energy:6,
+    {name:'初绽的花蕾',target:{A:12},energy:6,
      pieces:{sweet:1,berry:1,mint:1,bell:2},
      map:['....','....','....','....']},
-    {name:'露染芳枝',target:{G:8,B:10},energy:15,
+    {name:'露染芳枝',target:{A:8,B:10},energy:15,
      pieces:{sweet:2,berry:2,dew:1,lily:1,wave:1},
      map:['.....','.+.#.','...+.','.....','....#']},
-    {name:'双生之泉',target:{G:14,B:14},energy:21,
+    {name:'双生之泉',target:{A:14,B:14},energy:21,
      pieces:{seed:1,sweet:2,peony:2,flax:1,dew:2,wave:1},
      map:['--..F--','-...F+-','......-','.+.....','-......','-#...#-','--+..--']}
   ]
@@ -411,10 +411,10 @@ const Art=(()=>{
     '<g id="bonus"><path d="M0-38L38 0L0 38L-38 0Z" fill="#ffd772" stroke="#ac692c" stroke-width="3"/><circle r="27" fill="#bc752e"/>'+use('lava')+'</g>'+
     '<g id="block"><rect x="-46" y="-46" width="92" height="92" rx="9" fill="#847671"/><path d="M-38-32L-27-40H30L40-28V25L28 38H-32L-40 29Z" fill="#ada093" stroke="#d2c4ae" stroke-width="3"/><circle r="24" stroke="#756960" stroke-width="7"/><path d="M-17 17L17-17" stroke="#756960" stroke-width="7"/></g>'+
     `<g id="fixed"><rect x="-47" y="-47" width="94" height="94" rx="8" fill="#473458"/><path d="M0-45L45 0L0 45L-45 0Z" fill="#8a619f" stroke="#ffe6a1" stroke-width="3"/>${repeat(4,i=>'<circle cy="-36" r="5" fill="#fff8df" transform="rotate('+90*i+')"/>')}${use('badge')}</g></defs>`
-  function element(a){
-    const form=a==='G'?'<path d="M20 75Q-2 23 85 12Q88 89 24 83L66 34Z" fill="currentColor"/><path d="M12 90L47 56" stroke="currentColor" stroke-width="8"/>':
-      '<path d="M50 3Q85 44 84 61A34 34 0 1 1 16 61Q16 44 50 3" fill="currentColor"/><path d="M28 58Q26 78 46 81" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'
-    return svg(form,'0 0 100 100','element')
+  function attrBadge(a){
+    const outline=a==='A'?'<circle cx="50" cy="50" r="47"/>':'<rect x="5" y="5" width="90" height="90" rx="17"/>'
+    const letter=a==='A'?'M26 76L48 24H52L74 76M34 59H66':'M32 24V76H56C80 76 80 50 56 50H32H54C75 50 75 24 54 24Z'
+    return svg('<g fill="currentColor">'+outline+'</g><path d="'+letter+'" stroke="#fff7e9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>','0 0 100 100','attr-badge')
   }
   function plant(kind,i){
     const leaf=(x,y,r,s)=>transform('leaf',x,y,r,s)
@@ -431,7 +431,7 @@ const Art=(()=>{
     let tiles='',edges='',stems='',art='',star=''
     cells.forEach(({x,y,star:isStar},i)=>{
       const X=x*100+50,Y=y*100+50
-      tiles+=`<rect x="${X-50}" y="${Y-50}" width="100" height="100" fill="${a==='G'?'#edf1bf':'#d7edf4'}" stroke="#9b976f" stroke-opacity=".22"/>`
+      tiles+=`<rect x="${X-50}" y="${Y-50}" width="100" height="100" fill="${v.tile}" stroke="#9b976f" stroke-opacity=".22"/>`
       for(const [j,[dx,dy]] of [[0,-1],[1,0],[0,1],[-1,0]].entries()){
         const same=cells.some(c=>c.x===x+dx&&c.y===y+dy)
         if(!same)edges+=`<path transform="translate(${X} ${Y}) rotate(${90*j})" d="M-49-47H49"/>`
@@ -459,7 +459,7 @@ const Art=(()=>{
     ${[73,253].map(r=>`<g transform="rotate(${r})"><path d="M-115-443Q-134-524-101-525Q0-549 101-525Q130-513 116-450" stroke="#322235" stroke-width="45"/><path d="M-115-443Q-134-524-101-525Q0-549 101-525Q130-513 116-450" stroke="url(#iron)" stroke-width="33"/><path d="M-138-452Q-140-469-120-477Q0-510 120-477Q140-468 138-452L112-376Q0-397-112-376Z" fill="url(#iron)" stroke="#3a2630" stroke-width="7"/><path d="M-110-445Q0-475 110-445L100-406Q0-428-100-406Z" fill="url(#metal)" stroke="#4b2e2a" stroke-width="6"/><path d="M0-473L39-435L0-396L-39-435Z" fill="#493546" stroke="#ffcc73" stroke-width="4"/><path d="M0-460L21-435L0-410L-21-435Z" fill="url(#gem)"/></g>`).join('')}
     ${repeat(38,i=>`<g transform="rotate(${i*137.5})"><circle cy="${-314-i%6*13}" r="${2+i%9}" fill="#fff" fill-opacity=".19" stroke="#fff5dc" stroke-opacity=".62" stroke-width="2"/>${i%3?'':'<path d="M-38-363Q-10-370 29-364" stroke="white" opacity=".42" stroke-width="3"/>'}</g>`)}
   `,'-555 -555 1110 1110','pot')
-  return {defs,icon,svg,use,repeat,transform,pot,piece,element}
+  return {defs,icon,svg,use,repeat,transform,pot,piece,attrBadge}
 })()
 
 </script>
@@ -467,7 +467,7 @@ const Art=(()=>{
 const $=id=>document.getElementById(id)
 const {levels,attrs,points,materials}=Recipe
 const engine=createAlchemy(Recipe)
-const {svg,icon,repeat,use,transform,element}=Art
+const {svg,icon,repeat,use,transform,attrBadge}=Art
 const saveKey='puzzle-alchemy-board-v6'
 const records=levels.map(()=>[]),games=[]
 let index=0,level,game,held=null,drag=null,trial=null,persistent=true
@@ -476,7 +476,7 @@ const signed=v=>v>0?'+'+v:String(v)
 const attrStyle=a=>'--color:'+attrs[a].color+';--light:'+attrs[a].light+';--dark:'+attrs[a].dark
 const keys=()=>Object.keys(level.target)
 const show=(id,visible)=>$(id).hidden=!visible
-// 只读本版记录，旧版元素总分和能量不可换算。
+// 只读本版记录，旧版总分和能量不可换算。
 try{
   const saved=JSON.parse(localStorage.getItem(saveKey))||[]
   levels.forEach((l,i)=>{
@@ -532,7 +532,7 @@ function inventory(){
     const mini=svg(Art.piece(k,turn,'',true),'-3 -3 '+(w*100+6)+' '+(h*100+6),'mini')
     const placed=!left?' placed':''
     const label=active&&held.id?'取回':left?'×'+left:'已放'
-    return '<button class="item '+(active?'selected':'')+placed+'" style="'+attrStyle(a)+'" data-key="'+k+'" title="'+name+' · '+engine.shape(k).cells.length+' 格 · '+(left?'拖放到棋盘':'点选可重新摆放')+'">'+mini+'<span>'+name+'<small>'+element(a)+'<i>'+attrs[a].name+'属性</i> +'+value+'</small></span><b>'+label+'</b></button>'
+    return '<button class="item '+(active?'selected':'')+placed+'" style="'+attrStyle(a)+'" data-key="'+k+'" aria-label="'+name+' '+attrs[a].name+' +'+value+' '+label+'" title="'+name+' · '+engine.shape(k).cells.length+' 格 · '+(left?'拖放到棋盘':'点选可重新摆放')+'">'+mini+'<span>'+name+'<small><i>属性</i>'+attrBadge(a)+' +'+value+'</small></span><b>'+label+'</b></button>'
   }).join('')
   const types=Object.keys(level.pieces).length
   $('items').insertAdjacentHTML('beforeend','<button id="returnZone" '+(held?.id?'':'disabled')+'>'+icon('box')+'<span>'+(held?.id?'点击取回拼块':'拖到此处取回')+'</span></button>')
@@ -585,7 +585,7 @@ function render(){
     return `<div class="score" style="${style}"><div class="row"><b>${label}</b><span>${delta}<strong>${value}</strong> / ${goal}${value>=goal?' ✓':''}</span></div>
       <div class="bar"><i style="width:${Math.min(value/goal*100,100)}%"></i></div></div>`
   }
-  $('points').innerHTML=keys().map(a=>meter(element(a)+attrs[a].name+'属性',attrStyle(a),r.values[a],level.target[a],trial?.delta?.[a])).join('')
+  $('points').innerHTML=keys().map(a=>meter(attrs[a].name,attrStyle(a),r.values[a],level.target[a],trial?.delta?.[a])).join('')
   const line=(name,n,unit)=>'<div><span>'+name+' '+n+' × '+unit+'</span><b>+'+(n*unit)+'</b></div>'
   $('stats').innerHTML=meter(icon('flask')+'能量','--color:#dc862d;--light:#ffe58d',r.energy,level.energy,trial?.delta?.energy)+
     '<section class="sources">'+line('连结',r.links,points.link)+(level.map.some(row=>row.includes('+'))?line('强化',r.bonuses,points.bonus):'')+'</section>'
@@ -744,7 +744,7 @@ function choose(){
   $('popup').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>start(+b.dataset.i))
 }
 function summary(layout,r){
-  const goals=keys().map(a=>'<span style="color:'+attrs[a].dark+'">'+attrs[a].name+'属性 <b>'+r.values[a]+'</b> / '+level.target[a]+'</span>')
+  const goals=keys().map(a=>'<span style="color:'+attrs[a].dark+'">'+attrs[a].name+' <b>'+r.values[a]+'</b> / '+level.target[a]+'</span>')
   goals.push('<span style="color:#93501f">能量 <b>'+r.energy+'</b> / '+level.energy+'</span>')
   return '<div class="results">'+goals.join('')+'</div>'+boardImage(layout,r)+
     '<div class="summary">连结 '+r.links+' 条　强化奖励 '+r.bonuses+' 格　填充 '+r.filled+' / '+r.capacity+'</div>'
@@ -784,7 +784,7 @@ $('rules').onclick=()=>popup('玩法说明',`<article>
 <p>盘上的拼块可直接拖到新位置。也可点选盘上拼块或右侧「已放」材料后重放。拖回材料栏或点击「取回」即可收回。</p>
 <p>R 或滚轮旋转 90°，Esc 或右键取消，Ctrl + Z 撤销。</p>
 <h3>积累属性和能量</h3>
-每放一块材料，对应属性增加卡片上标注的数值。连结和强化奖励只增加能量。
+A、B 代表两种独立的属性。每放一块材料，对应属性增加卡片上标注的数值。连结和强化奖励只增加能量。
 <p>${symbol('badge')} 任意属性的强化块上下左右相邻即可连结，每条获得 ${points.link} 点能量。斜角不连结，红色虚线表示即将断开。</p>
 <p>${symbol('bonus')} 强化块盖住强化奖励格，获得 ${points.bonus} 点能量。普通块覆盖无奖励。</p>
 <p>${symbol('block')} 障碍格不可覆盖。</p>
