@@ -268,7 +268,7 @@ const Recipe = {
     flax:['星穗草','B',['*oo'],3,'purple'],
     lily:['月莲','B',['oo*',' o '],5,'lily'],
     vine:['斜月藤','B',[' o*','oo '],4,'purple'],
-    spire:['风铃草','A',['o*o',' o ',' o '],5,'white'],
+    spire:['风铃草','A',['ooo',' o ',' * '],5,'white'],
     reed:['长穗兰','A',['*ooo'],4,'berry'],
     wave:['涟漪花','B',['o  ','o  ','oo*'],5,'iris']
   },
@@ -282,15 +282,15 @@ const Recipe = {
     {name:'双生之泉',target:{A:14,B:14},energy:21,
      pieces:{seed:1,sweet:2,peony:2,flax:1,dew:2,wave:1},
      map:['--..F--','-...F+-','......-','.+.....','-......','-#...#-','--+..--']},
-    {name:'暮色花庭',target:{A:10,B:12},energy:23,surplus:true,
+    {name:'暮色花庭',target:{A:13,B:12},energy:23,surplus:true,
      pieces:{sweet:2,berry:2,reed:1,flax:2,dew:2,vine:1,spire:1},
-     map:['-....-','......','..F...','+.+..#','-....-']},
-    {name:'曲径寻芳',target:{A:11,B:15},energy:28,surplus:true,
-     pieces:{sweet:3,berry:2,peony:1,vine:1,dew:2,wave:1,flax:2},
-     map:['-...--','..+..-','..F...','+..+.#','......','-.#..-']},
-    {name:'星桥交映',target:{A:12,B:15},energy:39,surplus:true,
-     pieces:{seed:1,sweet:3,mint:2,bell:1,dew:2,vine:2,wave:2},
-     map:['--...--','-.....-','..+F+..','+.F+...','-.....-','-#....-']}
+     map:['-..+.-','-.....','..#...','...F+.','.....-','--...-']},
+    {name:'曲径寻芳',target:{A:12,B:14},energy:29,surplus:true,
+     pieces:{seed:1,sweet:2,berry:2,peony:1,flax:2,dew:2,vine:2},
+     map:['-...--','....+-','..F+..','..+..#','......','-.#..-']},
+    {name:'星桥交映',target:{A:13,B:13},energy:37,surplus:true,
+     pieces:{seed:1,sweet:2,mint:2,berry:2,dew:2,vine:2,wave:2},
+     map:['--...--','-....#-','..+F+..','...F+..','-.+...-','--...--']}
   ]
 }
 if(typeof module!=='undefined')module.exports=Recipe
@@ -505,7 +505,7 @@ const $=id=>document.getElementById(id)
 const {levels,attrs,points,materials}=Recipe
 const engine=createAlchemy(Recipe)
 const {svg,icon,repeat,use,transform,attrBadge}=Art
-const saveKey='puzzle-alchemy-board-v6'
+const saveKey='puzzle-alchemy-board-v7'
 const records=levels.map(()=>[]),games=[]
 let index=0,level,game,held=null,drag=null,trial=null,persistent=true
 const num=i=>'一二三四五六'[i]
@@ -513,9 +513,10 @@ const signed=v=>v>0?'+'+v:String(v)
 const attrStyle=a=>'--color:'+attrs[a].color+';--light:'+attrs[a].light+';--dark:'+attrs[a].dark
 const keys=()=>Object.keys(level.target)
 const show=(id,visible)=>$(id).hidden=!visible
-// 只读本版记录，旧版总分和能量不可换算。
+// 第四至六关重新设计，旧版仅沿用前三关的炼制记录。
 try{
-  const saved=JSON.parse(localStorage.getItem(saveKey))||[]
+  const saved=JSON.parse(localStorage.getItem(saveKey))||
+    (JSON.parse(localStorage.getItem('puzzle-alchemy-board-v6'))||[]).slice(0,3)
   levels.forEach((l,i)=>{
     for(const row of saved[i]||[]){
       if(!row?.completed||!row.layout)continue
