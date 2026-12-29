@@ -313,6 +313,7 @@ const Recipe = {
     flax:['星穗草','B',['*oo'],3,'purple'],
     lily:['月莲','B',['oo*',' o '],5,'lily'],
     vine:['斜月藤','B',[' o*','oo '],4,'purple'],
+    silver:['银星花','B',['ooo',' * '],4,'silver'],
     spire:['风铃草','A',['ooo',' o ',' * '],5,'white'],
     reed:['长穗兰','A',['*ooo'],4,'berry'],
     wave:['涟漪花','B',['o  ','o  ','oo*'],5,'iris']
@@ -335,8 +336,10 @@ const Recipe = {
      pieces:{seed:1,sweet:2,mint:1,berry:2,dew:1,vine:1,wave:2,bell:1},
      map:['-....-','....#-','......','...F..','-.+.++','-...--']},
     {name:'星桥交映',target:{A:10,B:10},energy:42,surplus:true,
-     pieces:{seed:1,sweet:2,berry:1,reed:1,flax:1,dew:1,vine:1,wave:1,bell:1},
-     map:['-....-','.....#','.+F+..','.+.F..','#...+.','-....-']}
+     pieces:{seed:1,sweet:2,berry:1,reed:1,flax:1,dew:1,silver:1,wave:1,bell:1},
+     map:['-....-','....+#','..F+..','..+F..','#...+.','-....-'],
+     previous:{map:['-....-','.....#','.+F+..','.+.F..','#...+.','-....-'],
+       pieces:{seed:1,sweet:2,berry:1,reed:1,flax:1,dew:1,vine:1,wave:1,bell:1}}}
   ]
 }
 if(typeof module!=='undefined')module.exports=Recipe
@@ -488,6 +491,7 @@ const Art=(()=>{
     blossom('snow','#ffffff #fffdef #ded7aa',5,'#716339')+
     blossom('water','#f3fbff #94e4ff #5890db',5,'#36557e')+
     blossom('indigo','#fff5ff #c0afff #8471d1',6,'#504386')+
+    blossom('silver','#ffffff #c8fff4 #69c7ba',7,'#326e71')+
     '<g id="lava">'+repeat(4,i=>'<path d="M0-30Q22-22 0 0Q-22-22 0-30" fill="#fff3b1" stroke="#d79533" stroke-width="2" transform="rotate('+i*90+')"/>')+'</g>'+
     '<g id="bud">'+repeat(9,i=>`<path transform="translate(0 ${i*-6}) rotate(${i%2?32:-32})" d="M0 3Q-10-7 0-21Q12-6 0 3" fill="url(#tintindigo)" stroke="#714a80" stroke-width="1.5"/>`)+'</g>'+
     '<g id="rasp">'+repeat(3,i=>transform('leaf',0,0,i*120+20,.85))+repeat(7,i=>`<circle cx="${i===6?0:18}" r="13" fill="url(#ruby)" stroke="#98501c" stroke-width="1.6" transform="rotate(${60*i})"/>`)+'</g>'+
@@ -505,7 +509,7 @@ const Art=(()=>{
     const root=leaf(0,17,-65,.9)+leaf(0,15,62,.96)
     if(kind==='mint') return leaf(-8,30,6,1.48)+leaf(-12,27,52,1.27)+leaf(-9,28,-37,1.08)
     if(kind==='purple')return root+transform('bud',-5,22,16,1.02)
-    const flower={gold:'honey',berry:'rasp',white:'snow',blue:'water',iris:'indigo',lily:'water'}[kind]
+    const flower={gold:'honey',berry:'rasp',white:'snow',blue:'water',iris:'indigo',lily:'water',silver:'silver'}[kind]
     return root+transform(flower,4,-6,i*33-12,i===0?1:.87)+
       (kind==='white'||kind==='lily'?transform(kind==='white'?'snow':'indigo',-23,18,30,.53):'')
   }
@@ -568,19 +572,20 @@ try{
     for(const row of saved[i]||[]){
       if(!row?.completed||!row.layout)continue
       // 旧记录可能用过更多重复材料，按当次库存回看，不能在新对局里超用。
-      const result=reviewResult(l,row.layout)
+      const result=reviewResult(l,row)
       if(!result.error)records[i].push(row)
     }
   })
 }catch{persistent=false}
-function reviewResult(l,layout){
+function reviewResult(l,{layout,revision}){
+  if(l.previous&&!revision)l={...l,...l.previous}
   const pieces={...l.pieces},used={}
   for(const {key} of Object.values(layout)){
     if(!Object.hasOwn(pieces,key))return {error:'未知材料'}
     used[key]=(used[key]||0)+1
     pieces[key]=Math.max(pieces[key],used[key])
   }
-  return engine.evaluate({...l,pieces},layout)
+  return {...engine.evaluate({...l,pieces},layout),map:l.map}
 }
 function decorate(){
   $('library').innerHTML=Art.defs
@@ -641,9 +646,10 @@ function inventory(){
   $('available').textContent=types+' 种 · 剩 '+remaining+' 块'
 }
 function boardImage(layout,res,candidate=null){
-  const h=level.map.length,w=level.map[0].length,ok=candidate&&!candidate.error
+  const map=res.map||level.map
+  const h=map.length,w=map[0].length,ok=candidate&&!candidate.error
   let tiles='',pieces='',badges='',lines=''
-  level.map.forEach((row,y)=>[...row].forEach((t,x)=>{
+  map.forEach((row,y)=>[...row].forEach((t,x)=>{
     if(t==='-')return
     const X=x*100+50,Y=y*100+50
     tiles+=`<rect x="${X-50}" y="${Y-50}" width="100" height="100" rx="4" fill="url(#paper)" stroke="#cdbd99" stroke-width="1.8"/><path d="M${X} ${Y-4}l4 4-4 4-4-4Z" fill="#decead"/>`
@@ -875,8 +881,8 @@ function summary(layout,r){
 function review(i){
   const list=records[index],record=list[i]
   if(!record)return
-  const r=reviewResult(level,record.layout)
-  popup(level.name+' · 炼制记录',summary(record.layout,r)+
+  const r=reviewResult(level,record)
+  popup(level.name+' · 炼制记录'+(level.previous&&!record.revision?'（旧版）':''),summary(record.layout,r)+
     '<p class="notice">第 '+(i+1)+' 次 / 共 '+list.length+' 次</p><div class="buttons"><button id="older">上一次</button><button id="newer">下一次</button></div>')
   $('older').disabled=i===0
   $('newer').disabled=i===list.length-1
@@ -888,6 +894,7 @@ $('brew').onclick=()=>{
   if(held)return
   const win=engine.brew(level,game)
   if(!win)return
+  if(level.previous)win.record.revision=2
   records[index].push(win.record)
   try{localStorage.setItem(saveKey,JSON.stringify(records))}catch{persistent=false}
   const next=levels[index+1]
