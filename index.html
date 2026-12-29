@@ -42,6 +42,9 @@ nav>button:not(#levels),#close{border-radius:50%;color:var(--ink);background:#ff
 #levels{font-size:21px;letter-spacing:.06em;gap:12px;font-weight:600;text-shadow:0 2px 5px #27192c}
 #levels small{border-right:1px solid #ffdc9c91;padding-right:12px;color:#ffe4a5;font-size:16px}
 #levels .icon{width:18px}
+.menu{display:flex;gap:10px}
+#selectLevel{border-radius:24px;background:linear-gradient(#fff5d8,#efd4a0);color:#56405a;font-weight:700;padding:7px 16px;border:1px solid #fff2ca}
+#legend .hint{flex-basis:100%;color:#ffde9c}
 #rules{border-radius:24px;background:#443b4991;padding:7px 15px;border:1px solid #fff1d871}
 main{margin:auto 0;position:relative}
 .goal,.inventory{width:var(--side);position:relative}
@@ -104,6 +107,9 @@ kbd{font:14px Georgia;padding:1px 4px;border:1px solid #9f917d;border-radius:3px
 .item[data-key="seed"] .mini{max-height:50px;max-width:50px;justify-self:center}
 @media(min-width:941px){
   .compact #items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr)) 36px;gap:7px}
+  .surplus #items{grid-template-rows:repeat(4,minmax(0,1fr))}
+  .surplus #returnZone{grid-column:2;flex-direction:column;font-size:12px}
+  .surplus .item .mini{max-height:73px}
   .compact .item{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;gap:4px 2px;padding:5px 8px}
   .compact .item span{grid-column:1/3;grid-row:2;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
   .compact .item small{font-size:12px;margin:0;gap:1px}
@@ -136,10 +142,26 @@ dialog h2{margin-bottom:14px}
 .notice{color:#986828;margin:8px}
 .buttons{justify-content:center;gap:15px;margin-top:14px}
 .buttons button,.buttons .primary{width:46%;font-size:16px}
-.selection{display:grid;gap:12px}
-.selection button{border:1px solid #d5bd98;border-radius:8px;padding:14px;gap:12px}
-.selection .current,.selection button:hover{background:#f4daaa}
-.selection span{margin-left:auto;font-size:14px}
+dialog:has(.selection){width:min(624px,96vw)}
+.selection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.selection button{position:relative;flex-direction:column;gap:5px;background:linear-gradient(160deg,#fffdf3,#ede1c7);box-shadow:inset 0 0 0 3px #fff9e8;border:1px solid #cba675;border-radius:10px;padding:10px 2px}
+.selection button[aria-current=true]{background:linear-gradient(160deg,#715b86,#4b3a60);color:#fff0d0;box-shadow:inset 0 0 0 2px #edcd89}
+.selection button:hover{filter:none;outline:2px solid #c89553;outline-offset:1px}
+.selection small{font-size:12px;letter-spacing:.16em}
+.selection b{font-size:17px}
+.selection .mapPreview{height:clamp(50px,11svh,85px);width:75%;margin:3px auto;filter:drop-shadow(0 2px 3px #77593744)}
+.selection button span{font-size:12px}
+.switchTip{font-size:13px;margin-top:16px;color:#80573d}
+.buttons:has(#pickLevel) button{padding:8px 4px;width:32%}
+@media(max-width:540px){
+  .selection{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .selection .mapPreview{height:min(8svh,64px)}
+  .selection b{font-size:15px}
+  .selection button{gap:2px;padding:7px 2px}
+  .switchTip{font-size:12px}
+  .buttons:has(#pickLevel){gap:6px}
+  .buttons:has(#pickLevel) button{font-size:14px}
+}
 article{text-align:left;line-height:1.75;font-size:15px}
 article h3{margin:12px 0 5px;color:#8b6134}
 article p{display:flex;align-items:center;gap:7px;margin-top:6px}
@@ -160,7 +182,9 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
   .scene:before{background:linear-gradient(#2d233b99,transparent 24%,#251e30db 64%)}
   header{height:101px;align-items:flex-start;padding-top:11px}
   nav{bottom:10px;gap:12px}#levels{font-size:17px;gap:6px}#levels small{font-size:13px;padding-right:6px}
-  #rules{font-size:13px}
+  .menu{gap:6px}
+  #rules,#selectLevel{font-size:13px;padding:7px 10px}
+  header{position:sticky;top:0;background:linear-gradient(#291f33fa,#291f33c9);z-index:5}
   main{margin:10px auto;max-width:660px;width:100%;display:grid;grid-template-columns:1fr 1.14fr;gap:18px 12px;padding:0 12px;align-items:start}
   #vessel{top:calc(161px + var(--size)*.5)}
   .center{grid-row:1;grid-column:1/-1;justify-self:center;gap:13px}
@@ -180,6 +204,7 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
   .primary,.selection button,.selection span{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:380px){h1{font-size:16px;gap:6px}#rules .icon{display:none}#rules,#selectLevel{padding:6px 8px}.tools button{padding:6px 7px}}
 
 </style>
 </head>
@@ -191,7 +216,7 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
   <header>
     <h1><span data-icon="flask"></span>拼图炼制</h1>
     <nav><button id="prev" aria-label="上一关" data-icon="left"></button><button id="levels"></button><button id="next" aria-label="下一关" data-icon="right"></button></nav>
-    <button id="rules" data-icon="book">玩法说明</button>
+    <div class="menu"><button id="selectLevel" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>选关</button><button id="rules" data-icon="book">玩法说明</button></div>
   </header>
   <main>
     <section class="goal">
@@ -223,7 +248,7 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
 <div id="floating" hidden></div>
 <dialog id="modal"><button id="close" aria-label="关闭" data-icon="close"></button><div id="popup"></div></dialog>
 <script>
-// 三关试配。坐标从左上角 (0,0) 起，向右、向下递增。
+// 六关试配。坐标从左上角 (0,0) 起，向右、向下递增。
 // 拼块 * 强化块，o 普通块。棋盘 . 普通格，+ 强化奖励格，# 障碍，- 缺口，F 无属性连结格。
 const Recipe = {
   points:{link:3,bonus:4},
@@ -242,6 +267,9 @@ const Recipe = {
     dew:['露珠兰','B',['* ','o ','oo'],4,'blue'],
     flax:['星穗草','B',['*oo'],3,'purple'],
     lily:['月莲','B',['oo*',' o '],5,'lily'],
+    vine:['斜月藤','B',[' o*','oo '],4,'purple'],
+    spire:['风铃草','A',['o*o',' o ',' o '],5,'white'],
+    reed:['长穗兰','A',['*ooo'],4,'berry'],
     wave:['涟漪花','B',['o  ','o  ','oo*'],5,'iris']
   },
   levels:[
@@ -253,7 +281,16 @@ const Recipe = {
      map:['.....','.+.#.','...+.','.....','....#']},
     {name:'双生之泉',target:{A:14,B:14},energy:21,
      pieces:{seed:1,sweet:2,peony:2,flax:1,dew:2,wave:1},
-     map:['--..F--','-...F+-','......-','.+.....','-......','-#...#-','--+..--']}
+     map:['--..F--','-...F+-','......-','.+.....','-......','-#...#-','--+..--']},
+    {name:'暮色花庭',target:{A:10,B:12},energy:23,surplus:true,
+     pieces:{sweet:2,berry:2,reed:1,flax:2,dew:2,vine:1,spire:1},
+     map:['-....-','......','..F...','+.+..#','-....-']},
+    {name:'曲径寻芳',target:{A:11,B:15},energy:28,surplus:true,
+     pieces:{sweet:3,berry:2,peony:1,vine:1,dew:2,wave:1,flax:2},
+     map:['-...--','..+..-','..F...','+..+.#','......','-.#..-']},
+    {name:'星桥交映',target:{A:12,B:15},energy:39,surplus:true,
+     pieces:{seed:1,sweet:3,mint:2,bell:1,dew:2,vine:2,wave:2},
+     map:['--...--','-.....-','..+F+..','+.F+...','-.....-','-#....-']}
   ]
 }
 if(typeof module!=='undefined')module.exports=Recipe
@@ -471,7 +508,7 @@ const {svg,icon,repeat,use,transform,attrBadge}=Art
 const saveKey='puzzle-alchemy-board-v6'
 const records=levels.map(()=>[]),games=[]
 let index=0,level,game,held=null,drag=null,trial=null,persistent=true
-const num=i=>'一二三'[i]
+const num=i=>'一二三四五六'[i]
 const signed=v=>v>0?'+'+v:String(v)
 const attrStyle=a=>'--color:'+attrs[a].color+';--light:'+attrs[a].light+';--dark:'+attrs[a].dark
 const keys=()=>Object.keys(level.target)
@@ -506,6 +543,7 @@ function start(i){
   $('prev').disabled=!i
   $('next').disabled=!levels[i+1]
   document.querySelector('.inventory').classList.toggle('compact',Object.keys(level.pieces).length>=6)
+  document.querySelector('.inventory').classList.toggle('surplus',!!level.surplus)
   const h=level.map.length,w=level.map[0].length
   $('board').style.cssText='--w:'+w+';--h:'+h+';aspect-ratio:'+w+'/'+h
   $('board').innerHTML=level.map.map((row,y)=>[...row].map((t,x)=>'<div class="tile '+(t==='-'?'void':'')+'" data-xy="'+[x,y]+'"></div>').join('')).join('')+'<div id="overlay"></div>'
@@ -514,7 +552,8 @@ function start(i){
   if(map.includes('+'))legend.push(['bonus','强化奖励格'])
   if(map.includes('#'))legend.push(['block','障碍格'])
   if(map.includes('F'))legend.push(['fixed','连结格'])
-  $('legend').innerHTML=legend.map(([id,t])=>'<span>'+symbol(id)+t+'</span>').join('')
+  $('legend').innerHTML=legend.map(([id,t])=>'<span>'+symbol(id)+t+'</span>').join('')+
+    (level.surplus?'<p class="hint">材料有余量，可自由搭配。</p>':'')
   const rounds=records[i].length
   $('record').disabled=!rounds
   $('record').innerHTML='<span>炼制记录</span><b>'+(rounds?rounds+' 次 '+icon('right'):'暂无')+'</b>'
@@ -597,7 +636,11 @@ function render(){
   $('undo').disabled=!game.canUndo
   $('clear').disabled=!Object.keys(game.layout).length
   $('brew').disabled=!!held||!game.result.ready
-  let msg=game.result.ready?'属性和能量均已达标，可开始炼制或继续调整':r.filled===r.capacity?'能量不足，调整强化块位置，增加连结或触发强化奖励':'拖放材料积累属性，强化块上下左右相邻即可连结并获得能量'
+  const missing=keys().filter(a=>r.values[a]<level.target[a]).map(a=>attrs[a].name)
+  let msg='拖放材料积累属性，强化块上下左右相邻即可连结并获得能量'
+  if(level.surplus)msg='材料不必用完。试着用不同拼块，让强化块连成一片。'
+  if(r.filled===r.capacity)msg=missing.length?missing.join('、')+' 不足，取回部分拼块并更换材料':'能量不足，调整强化块位置，增加连结或触发强化奖励'
+  if(game.result.ready)msg='属性和能量均已达标，可开始炼制或继续调整'
   if(held)msg=!trial?'移入棋盘预览　·　R 旋转　·　右键取消':
     trial.error?'<b class="warn">'+trial.error+'</b>　请移动或旋转拼块':
     '新增 '+trial.added.length+' 条连结　断开 '+trial.lost.length+' 条　'+keys().map(a=>attrs[a].name+' '+signed(trial.delta[a])).join('　')+'　能量 '+signed(trial.delta.energy)+'　'+(trial.ready?'<b>放下后达标</b>':'放下后未达标')
@@ -739,8 +782,23 @@ function popup(title,content){
   if(!$('modal').open)$('modal').showModal()
 }
 
+function mapPreview(l){
+  const cells=l.map.map((row,y)=>[...row].map((t,x)=>{
+    if(t==='-')return ''
+    const id={F:'fixed','#':'block','+':'bonus'}[t]
+    return '<rect x="'+(100*x+3)+'" y="'+(100*y+3)+'" width="94" height="94" rx="14" fill="#fff7dc" stroke="#c9ac7c" stroke-width="5"/>'+
+      (id?transform(id,100*x+50,100*y+50):'')
+  }).join('')).join('')
+  return svg(cells,'0 0 '+l.map[0].length*100+' '+l.map.length*100,'mapPreview')
+}
 function choose(){
-  popup('选择关卡','<div class="selection">'+levels.map((l,i)=>'<button data-i="'+i+'" class="'+(i===index?'current':'')+'"><small>第'+num(i)+'关</small>'+l.name+'<span>'+(records[i].length?'已完成 · '+records[i].length+' 次':'未完成')+'</span></button>').join('')+'</div>')
+  const cards=levels.map((l,i)=>{
+    const completed=records[i].length,progress=games[i]?.result.filled
+    const state=progress?'进行中':completed?'已完成':'未完成'
+    return '<button data-i="'+i+'" aria-current="'+(i===index)+'"><small>第'+num(i)+'关</small><b>'+l.name+'</b>'+
+      mapPreview(l)+'<span>'+(completed?'✓ ':'')+state+' · 能量 '+l.energy+'</span></button>'
+  })
+  popup('选择关卡','<div class="selection">'+cards.join('')+'</div><p class="switchTip">切关保留已放置的拼块，刷新后清空未结算的布局。</p>')
   $('popup').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>start(+b.dataset.i))
 }
 function summary(layout,r){
@@ -770,15 +828,18 @@ $('brew').onclick=()=>{
   const body=summary(game.layout,win.result)+'<p class="notice">第 '+records[index].length+' 次炼制'+(persistent?' · 已保存本局布局':' · 记录仅本次打开有效')+'</p>'
   games[index]=null
   start(index)
-  popup('炼制成功',body+'<div class="buttons"><button id="again">再试一次</button><button class="primary" id="advance">'+(next?'下一关':'选择关卡')+'</button></div>')
+  popup('炼制成功',body+'<div class="buttons"><button id="again">再试一次</button>'+(next?'<button id="pickLevel">选关</button>':'')+'<button class="primary" id="advance">'+(next?'下一关':'选择关卡')+'</button></div>')
+  if(next)$('pickLevel').onclick=choose
   $('again').onclick=()=>$('modal').close()
   $('advance').onclick=()=>next?start(index+1):choose()
 }
 $('close').onclick=()=>$('modal').close()
-$('levels').onclick=choose
+$('levels').onclick=$('selectLevel').onclick=choose
 $('prev').onclick=()=>start(index-1)
 $('next').onclick=()=>start(index+1)
 $('rules').onclick=()=>popup('玩法说明',`<article>
+<h3>选关与材料</h3>
+点击顶部「选关」可随时切换六个关卡。第四至六关提供多余材料，可任选组合，无需全部用完。想提高能量，可以试着把所有强化块和连结格连成一片。
 <h3>摆放材料</h3>
 拖入材料，或选中后点击棋盘放下。拼块外框的左上角对准落点。触屏点一次预览，再点一次确认。
 <p>盘上的拼块可直接拖到新位置。也可点选盘上拼块或右侧「已放」材料后重放。拖回材料栏或点击「取回」即可收回。</p>
