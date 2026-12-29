@@ -106,10 +106,10 @@ kbd{font:14px Georgia;padding:1px 4px;border:1px solid #9f917d;border-radius:3px
 .item small i{font-style:normal}
 .item[data-key="seed"] .mini{max-height:50px;max-width:50px;justify-self:center}
 @media(min-width:941px){
-  .compact #items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr)) 36px;gap:7px}
-  .surplus #items{grid-template-rows:repeat(4,minmax(0,1fr))}
-  .surplus #returnZone{grid-column:2;flex-direction:column;font-size:12px}
-  .surplus .item .mini{max-height:73px}
+  .compact #items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(72px,1fr)) 36px;gap:6px;padding:3px;overflow-y:auto;scrollbar-width:thin}
+  .compact.odd #items{grid-template-rows:repeat(var(--rows),minmax(72px,1fr))}
+  .compact.odd #returnZone{grid-column:2;flex-direction:column;font-size:12px}
+  .compact .item[data-key="seed"] .mini{max-height:44px}
   .compact .item{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;gap:4px 2px;padding:5px 8px}
   .compact .item span{grid-column:1/3;grid-row:2;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
   .compact .item small{font-size:12px;margin:0;gap:1px}
@@ -206,6 +206,51 @@ article p{display:flex;align-items:center;gap:7px;margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:380px){h1{font-size:16px;gap:6px}#rules .icon{display:none}#rules,#selectLevel{padding:6px 8px}.tools button{padding:6px 7px}}
 
+@media(max-width:940px){
+  .expanded{--size:min(70vw,33svh,395px)}
+  .expanded header{height:92px;padding-top:7px}
+  .expanded nav{bottom:6px}
+  .expanded #vessel{top:calc(140px + var(--size)*.5)}
+  .expanded main{grid-template-columns:minmax(0,1fr);row-gap:9px;margin-top:5px}
+  .expanded .center{gap:10px}
+  .expanded .goal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}
+  .expanded .goal h2,.expanded #legend{display:none}
+  .expanded #points,.expanded #stats{display:contents}
+  .expanded .score .row{gap:3px;justify-content:center}
+  .expanded .score b,.expanded .score .row span{font-size:12px;white-space:nowrap}
+  .expanded .score .icon{display:none}
+  .expanded .score .bar{height:8px;margin:4px 0}
+  .expanded .sources{grid-column:1/3;display:flex;align-items:center;gap:10px;font-size:11px}
+  .expanded .sources>div{gap:3px}
+  .expanded .sources b{font-size:13px}
+  .expanded #record{font-size:11px;gap:2px;justify-content:space-around;padding:4px 2px}
+  .expanded .inventory{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
+  .expanded .inventory h2{font-size:13px;border:0;gap:4px;padding:0}
+  .expanded .inventory h2:before{margin-right:2px}
+  .expanded .inventory h2 small{margin-left:5px}
+  .expanded .inventory #brew{grid-column:2;grid-row:1;font-size:13px;padding:6px 12px}
+  .expanded #items{grid-column:1 / -1}
+  .expanded #items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .expanded .item{position:relative;grid-template-columns:1fr;grid-template-rows:1fr auto;gap:2px;height:clamp(62px,8.1svh,84px);padding:3px}
+  .expanded .item b{position:absolute;top:2px;right:2px;line-height:14px;font-size:11px;background:#fff7e4e6;padding:0 2px;border-radius:4px}
+  .expanded .item span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px}
+  .expanded .item small{font-size:11px;gap:2px}
+  .expanded .item small i{display:none}
+  .expanded .item .mini{place-self:center;height:100%;max-height:clamp(36px,8.1svh - 26px,56px);max-width:80%}
+  .expanded .item[data-key="seed"] .mini{max-height:34px}
+  .expanded #items:has(.item:nth-last-child(2):nth-child(3n + 2)) #returnZone{grid-column:auto;flex-direction:column;font-size:11px}
+  .expanded #returnZone{min-height:30px}
+  .expanded #returnZone .icon{width:18px;height:18px}
+  .expanded .tools{min-height:32px}
+  .expanded .inventory #items:has(.item:nth-last-child(2):nth-child(3n)) #returnZone{min-height:28px}
+  .expanded footer{font-size:11px;padding:7px 3px;z-index:2}
+}
+@media(max-width:365px){
+  .expanded .score .row{flex-direction:column}
+  .expanded .item span{font-size:10px}
+  .expanded .sources{gap:5px;font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -282,15 +327,15 @@ const Recipe = {
     {name:'双生之泉',target:{A:14,B:14},energy:21,
      pieces:{seed:1,sweet:2,peony:2,flax:1,dew:2,wave:1},
      map:['--..F--','-...F+-','......-','.+.....','-......','-#...#-','--+..--']},
-    {name:'暮色花庭',target:{A:13,B:12},energy:23,surplus:true,
-     pieces:{sweet:2,berry:2,reed:1,flax:2,dew:2,vine:1,spire:1},
-     map:['-..+.-','-.....','..#...','...F+.','.....-','--...-']},
-    {name:'曲径寻芳',target:{A:12,B:14},energy:29,surplus:true,
-     pieces:{seed:1,sweet:2,berry:2,peony:1,flax:2,dew:2,vine:2},
-     map:['-...--','....+-','..F+..','..+..#','......','-.#..-']},
-    {name:'星桥交映',target:{A:13,B:13},energy:37,surplus:true,
-     pieces:{seed:1,sweet:2,mint:2,berry:2,dew:2,vine:2,wave:2},
-     map:['--...--','-....#-','..+F+..','...F+..','-.+...-','--...--']}
+    {name:'暮色花庭',target:{A:17,B:8},energy:25,surplus:true,
+     pieces:{seed:1,sweet:2,berry:2,reed:1,flax:2,dew:2,vine:1,spire:1},
+     map:['-....-','-.....','..#...','...F..','...++-','--...-']},
+    {name:'曲径寻芳',target:{A:14,B:12},energy:30,surplus:true,
+     pieces:{seed:1,sweet:2,mint:2,berry:2,dew:2,vine:2,wave:2,bell:1},
+     map:['-....-','....#-','......','...F..','-.+.++','-...--']},
+    {name:'星桥交映',target:{A:11,B:16},energy:39,surplus:true,
+     pieces:{seed:1,sweet:2,berry:1,reed:2,flax:1,dew:2,vine:1,wave:2,bell:2},
+     map:['-....-','.....#','.+F+..','.+.F..','#...+.','-....-']}
   ]
 }
 if(typeof module!=='undefined')module.exports=Recipe
@@ -505,7 +550,7 @@ const $=id=>document.getElementById(id)
 const {levels,attrs,points,materials}=Recipe
 const engine=createAlchemy(Recipe)
 const {svg,icon,repeat,use,transform,attrBadge}=Art
-const saveKey='puzzle-alchemy-board-v7'
+const saveKey='puzzle-alchemy-board-v8'
 const records=levels.map(()=>[]),games=[]
 let index=0,level,game,held=null,drag=null,trial=null,persistent=true
 const num=i=>'一二三四五六'[i]
@@ -516,7 +561,7 @@ const show=(id,visible)=>$(id).hidden=!visible
 // 第四至六关重新设计，旧版仅沿用前三关的炼制记录。
 try{
   const saved=JSON.parse(localStorage.getItem(saveKey))||
-    (JSON.parse(localStorage.getItem('puzzle-alchemy-board-v6'))||[]).slice(0,3)
+    (JSON.parse(localStorage.getItem('puzzle-alchemy-board-v7'))||JSON.parse(localStorage.getItem('puzzle-alchemy-board-v6'))||[]).slice(0,3)
   levels.forEach((l,i)=>{
     for(const row of saved[i]||[]){
       if(!row?.completed||!row.layout)continue
@@ -543,8 +588,12 @@ function start(i){
   $('levels').innerHTML='<small>第'+num(i)+'关</small>'+level.name+icon('down')
   $('prev').disabled=!i
   $('next').disabled=!levels[i+1]
-  document.querySelector('.inventory').classList.toggle('compact',Object.keys(level.pieces).length>=6)
-  document.querySelector('.inventory').classList.toggle('surplus',!!level.surplus)
+  const tray=document.querySelector('.inventory'),types=Object.keys(level.pieces).length
+  tray.classList.toggle('compact',types>=6)
+  tray.classList.toggle('odd',types%2===1)
+  tray.style.setProperty('--rows',Math.ceil(types/2))
+  document.querySelector('.scene').classList.toggle('expanded',!!level.surplus)
+  $('items').scrollTop=0
   const h=level.map.length,w=level.map[0].length
   $('board').style.cssText='--w:'+w+';--h:'+h+';aspect-ratio:'+w+'/'+h
   $('board').innerHTML=level.map.map((row,y)=>[...row].map((t,x)=>'<div class="tile '+(t==='-'?'void':'')+'" data-xy="'+[x,y]+'"></div>').join('')).join('')+'<div id="overlay"></div>'
@@ -840,7 +889,7 @@ $('prev').onclick=()=>start(index-1)
 $('next').onclick=()=>start(index+1)
 $('rules').onclick=()=>popup('玩法说明',`<article>
 <h3>选关与材料</h3>
-点击顶部「选关」可随时切换六个关卡。第四至六关提供多余材料，可任选组合，无需全部用完。想提高能量，可以试着把所有强化块和连结格连成一片。
+点击顶部「选关」可随时切换六个关卡。第四至六关提供多余材料，每关都有一枚单格「萤光芽」，可用来补空位或接通两段连结。想提高能量，可以试着把所有强化块和连结格连成一片。
 <h3>摆放材料</h3>
 拖入材料，或选中后点击棋盘放下。拼块外框的左上角对准落点。触屏点一次预览，再点一次确认。
 <p>盘上的拼块可直接拖到新位置。也可点选盘上拼块或右侧「已放」材料后重放。拖回材料栏或点击「取回」即可收回。</p>
